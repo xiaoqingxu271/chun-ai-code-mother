@@ -8,7 +8,7 @@
           rel="noopener noreferrer"
           class="author-link"
         >
-          AI 零代码生成平台项目 by 程序李春
+          AI 零代码生成平台项目 by 程序员李春
         </a>
       </p>
     </div>
