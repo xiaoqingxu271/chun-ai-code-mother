@@ -1,6 +1,11 @@
 spring:
   application:
     name: chun-ai-code-mother-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/chun_ai_code_mother
+    username: root
+    password: root
 server:
   port: 8123
   servlet:
