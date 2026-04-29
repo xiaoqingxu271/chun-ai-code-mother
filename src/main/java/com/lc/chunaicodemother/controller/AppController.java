@@ -1,18 +1,22 @@
 package com.lc.chunaicodemother.controller;
 
-import com.mybatisflex.core.paginate.Page;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.beans.factory.annotation.Autowired;
-import com.lc.chunaicodemother.model.entity.App;
+import com.lc.chunaicodemother.annotation.AuthCheck;
+import com.lc.chunaicodemother.common.BaseResponse;
+import com.lc.chunaicodemother.common.DeleteRequest;
+import com.lc.chunaicodemother.common.ResultUtils;
+import com.lc.chunaicodemother.constant.UserConstant;
+import com.lc.chunaicodemother.exception.ErrorCode;
+import com.lc.chunaicodemother.exception.ThrowUtils;
+import com.lc.chunaicodemother.model.dto.app.AppAddRequest;
+import com.lc.chunaicodemother.model.dto.app.AppAdminUpdateRequest;
+import com.lc.chunaicodemother.model.dto.app.AppQueryRequest;
+import com.lc.chunaicodemother.model.dto.app.AppUpdateRequest;
+import com.lc.chunaicodemother.model.vo.AppVO;
 import com.lc.chunaicodemother.service.AppService;
-import org.springframework.web.bind.annotation.RestController;
-import java.util.List;
+import com.mybatisflex.core.paginate.Page;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 应用 控制层。
@@ -23,72 +27,161 @@ import java.util.List;
 @RequestMapping("/app")
 public class AppController {
 
-    @Autowired
+    @Resource
     private AppService appService;
 
     /**
-     * 保存应用。
+     * 创建应用
      *
-     * @param app 应用
-     * @return {@code true} 保存成功，{@code false} 保存失败
+     * @param appAddRequest 应用添加请求
+     * @param request       HTTP 请求
+     * @return 应用ID
      */
-    @PostMapping("save")
-    public boolean save(@RequestBody App app) {
-        return appService.save(app);
+    @PostMapping("/add")
+    public BaseResponse<Long> addApp(@RequestBody AppAddRequest appAddRequest, HttpServletRequest request) {
+        // 校验参数
+        ThrowUtils.throwIf(appAddRequest == null, ErrorCode.PARAMS_ERROR, "初始化提示词为空");
+        // 调用服务层保存应用
+        Long appId = appService.addApp(appAddRequest.getInitPrompt(), request);
+        return ResultUtils.success(appId);
+    }
+
+    @GetMapping("/get/vo")
+    public BaseResponse<AppVO> getAppVOById(Long id) {
+        // 校验参数
+        ThrowUtils.throwIf(id == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层获取应用
+        AppVO appVO = appService.getAppVOById(id);
+        return ResultUtils.success(appVO);
     }
 
     /**
-     * 根据主键删除应用。
+     * 更新应用
      *
-     * @param id 主键
-     * @return {@code true} 删除成功，{@code false} 删除失败
+     * @param appUpdateRequest 应用更新请求
+     * @param request          HTTP 请求
+     * @return 更新结果
      */
-    @DeleteMapping("remove/{id}")
-    public boolean remove(@PathVariable Long id) {
-        return appService.removeById(id);
+    @PostMapping("/update")
+    public BaseResponse<Boolean> updateApp(@RequestBody AppUpdateRequest appUpdateRequest, HttpServletRequest request) {
+        // 校验参数
+        ThrowUtils.throwIf(appUpdateRequest == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层保存应用
+        Boolean result = appService.updateApp(appUpdateRequest.getId(), appUpdateRequest.getAppName(), request);
+        return ResultUtils.success(result);
     }
 
     /**
-     * 根据主键更新应用。
+     * 删除应用
      *
-     * @param app 应用
-     * @return {@code true} 更新成功，{@code false} 更新失败
+     * @param request HTTP 请求
+     * @return 删除结果
      */
-    @PutMapping("update")
-    public boolean update(@RequestBody App app) {
-        return appService.updateById(app);
+    @PostMapping("/delete")
+    public BaseResponse<Boolean> deleteApp(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
+        // 校验参数
+        ThrowUtils.throwIf(deleteRequest == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层删除应用
+        Boolean result = appService.deleteApp(deleteRequest.getId(), request);
+        return ResultUtils.success(result);
     }
 
     /**
-     * 查询所有应用。
+     * 分页查询当前用户的所有应用
      *
-     * @return 所有数据
+     * @param appQueryRequest app分页查询请求
+     * @param request         HTTP 请求
+     * @return 应用分页列表
      */
-    @GetMapping("list")
-    public List<App> list() {
-        return appService.list();
+    @PostMapping("/my/list/page/vo")
+    public BaseResponse<Page<AppVO>> listMyAppVOByPage(@RequestBody AppQueryRequest appQueryRequest,
+                                                       HttpServletRequest request) {
+        // 校验参数
+        ThrowUtils.throwIf(appQueryRequest == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层分页查询我的应用
+        Page<AppVO> appVOPage = appService.listMyAppVOByPage(appQueryRequest, request);
+        return ResultUtils.success(appVOPage);
     }
 
     /**
-     * 根据主键获取应用。
+     * 分页查询精选应用
      *
-     * @param id 应用主键
-     * @return 应用详情
+     * @param appQueryRequest app分页查询请求
+     * @return 精选应用分页列表
      */
-    @GetMapping("getInfo/{id}")
-    public App getInfo(@PathVariable Long id) {
-        return appService.getById(id);
+    @PostMapping("/good/list/page/vo")
+    public BaseResponse<Page<AppVO>> listGoodAppByPage(@RequestBody AppQueryRequest appQueryRequest) {
+        // 校验参数
+        ThrowUtils.throwIf(appQueryRequest == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层分页查询精选应用
+        Page<AppVO> appVOPage = appService.listGoodAppByPage(appQueryRequest);
+        return ResultUtils.success(appVOPage);
     }
 
     /**
-     * 分页查询应用。
+     * 管理员删除应用
      *
-     * @param page 分页对象
-     * @return 分页对象
+     * @param deleteRequest 删除应用的请求
+     * @return 删除结果
      */
-    @GetMapping("page")
-    public Page<App> page(Page<App> page) {
-        return appService.page(page);
+    @PostMapping("/admin/delete")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Boolean> deleteAppByAdmin(@RequestBody DeleteRequest deleteRequest) {
+        // 校验参数
+        ThrowUtils.throwIf(deleteRequest == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层删除应用
+        Boolean result = appService.deleteAppByAdmin(deleteRequest.getId());
+        return ResultUtils.success(result);
     }
 
+    /**
+     * 管理员更新应用
+     *
+     * @param appAdminUpdateRequest 应用更新请求
+     * @return 更新结果
+     *
+     */
+    @PostMapping("/admin/update")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Boolean> updateAppByAdmin(@RequestBody AppAdminUpdateRequest appAdminUpdateRequest) {
+        // 校验参数
+        ThrowUtils.throwIf(appAdminUpdateRequest == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层更新应用
+        Boolean result = appService.updateAppByAdmin(appAdminUpdateRequest.getId(),
+                appAdminUpdateRequest.getAppName(), appAdminUpdateRequest.getCover(),
+                appAdminUpdateRequest.getPriority());
+        return ResultUtils.success(result);
+    }
+
+    /**
+     * 管理员分页查询应用
+     *
+     * @param appQueryRequest app分页查询请求
+     * @return 应用分页列表
+     */
+    @PostMapping("/admin/list/page/vo")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<Page<AppVO>> listAppVOByPageByAdmin(@RequestBody AppQueryRequest appQueryRequest) {
+        // 校验参数
+        ThrowUtils.throwIf(appQueryRequest == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层分页查询应用
+        Page<AppVO> appVOPage = appService.listAppVOByPageByAdmin(appQueryRequest);
+        return ResultUtils.success(appVOPage);
+    }
+
+    /**
+     * 管理员查询应用
+     *
+     * @param id 应用id
+     * @return 应用
+     */
+    @GetMapping("/admin/get/vo")
+    @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
+    public BaseResponse<AppVO> getAppVOByIdByAdmin(Long id) {
+        // 校验参数
+        ThrowUtils.throwIf(id == null, ErrorCode.PARAMS_ERROR);
+        // 调用服务层查询应用
+        AppVO appVO = appService.getAppVOByIdByAdmin(id);
+        return ResultUtils.success(appVO);
+    }
 }
