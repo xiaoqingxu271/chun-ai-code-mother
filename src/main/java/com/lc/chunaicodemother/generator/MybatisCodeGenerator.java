@@ -10,7 +10,7 @@ import java.util.Map;
 
 public class MybatisCodeGenerator {
     // 记录身生成的表名
-    private static final String[] TABLE_NAMES = {"user"};
+    private static final String[] TABLE_NAMES = {"app"};
 
     public static void main(String[] args) {
         // 读取配置文件中的数据源信息
