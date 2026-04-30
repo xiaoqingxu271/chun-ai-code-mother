@@ -7,6 +7,7 @@ import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.service.IService;
 import jakarta.servlet.http.HttpServletRequest;
+import reactor.core.publisher.Flux;
 
 import java.util.List;
 
@@ -16,6 +17,23 @@ import java.util.List;
  * @author <a href="https://github.com/xiaoqingxu271">程序员李春</a>
  */
 public interface AppService extends IService<App> {
+
+    /**
+     * 应用聊天生成接口（流式SSE）
+     * @param appId 应用id
+     * @param userMessage 用户消息
+     * @param request HTTP请求对象
+     * @return 返回生成代码的流式数据
+     */
+    Flux<String> chatToGenCode(Long appId, String userMessage, HttpServletRequest request);
+
+    /**
+     * 部署应用
+     * @param appId 应用id
+     * @param request HTTP请求对象
+     * @return 返回可以访问的 URL
+     */
+    String deployApp(Long appId, HttpServletRequest request);
 
     /**
      * 创建应用

@@ -1,8 +1,8 @@
 package com.lc.chunaicodemother.core.saver;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import com.lc.chunaicodemother.constant.AppConstant;
 import com.lc.chunaicodemother.exception.BusinessException;
 import com.lc.chunaicodemother.exception.ErrorCode;
 import com.lc.chunaicodemother.model.enums.CodeGenTypeEnum;
@@ -18,18 +18,18 @@ public abstract class CodeFileSaverTemplate<T> {
     /**
      * 文件保存的根目录
      */
-    public static final String FILE_SAVE_ROOT_DIR = System.getProperty("user.dir") + "/tmp/code_output";
+    public static final String FILE_SAVE_ROOT_DIR = AppConstant.CODE_OUTPUT_ROOT_DIR;
 
     /**
      * 模板方法，保存代码的标准流程
      * @param result 生成结果
      * @return 生成的文件
      */
-    public final File saveCode(T result) {
+    public final File saveCode(T result, Long appId) {
         // 1.验证输入
         validateInput(result);
         // 2.构建唯一目录
-        String baseDirPath = buildUniquePath();
+        String baseDirPath = buildUniquePath(appId);
         // 3.保存文件（具体实现有子类实现）
         saveFiles(result, baseDirPath);
         // 4.返回目标的文件对象
@@ -50,10 +50,10 @@ public abstract class CodeFileSaverTemplate<T> {
      * 构建项目的唯一路径：tmp/code_output/bizType_雪花ID
      * return 项目路径
      */
-    protected final String buildUniquePath() {
+    protected final String buildUniquePath(Long appId) {
         String bizType = getCodeType().getValue();
         // 生成项目路径
-        String uniqueDirName = StrUtil.format("{}_{}", bizType, IdUtil.getSnowflakeNextIdStr());
+        String uniqueDirName = StrUtil.format("{}_{}", bizType, appId);
         String dirPath = FILE_SAVE_ROOT_DIR + File.separator + uniqueDirName;
         // 创建项目目录
         FileUtil.mkdir(dirPath);
