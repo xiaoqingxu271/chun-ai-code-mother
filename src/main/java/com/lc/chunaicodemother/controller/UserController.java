@@ -7,7 +7,7 @@ import com.lc.chunaicodemother.common.ResultUtils;
 import com.lc.chunaicodemother.constant.UserConstant;
 import com.lc.chunaicodemother.exception.ErrorCode;
 import com.lc.chunaicodemother.exception.ThrowUtils;
-import com.lc.chunaicodemother.model.dto.*;
+import com.lc.chunaicodemother.model.dto.user.*;
 import com.lc.chunaicodemother.model.entity.User;
 import com.lc.chunaicodemother.model.vo.LoginUserVO;
 import com.lc.chunaicodemother.model.vo.UserVO;

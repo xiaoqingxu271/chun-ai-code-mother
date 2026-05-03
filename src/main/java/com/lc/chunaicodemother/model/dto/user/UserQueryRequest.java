@@ -1,4 +1,4 @@
-package com.lc.chunaicodemother.model.dto;
+package com.lc.chunaicodemother.model.dto.user;
 
 import com.lc.chunaicodemother.common.PageRequest;
 import lombok.Data;

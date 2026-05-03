@@ -13,21 +13,25 @@ import com.lc.chunaicodemother.mapper.AppMapper;
 import com.lc.chunaicodemother.model.dto.app.AppQueryRequest;
 import com.lc.chunaicodemother.model.entity.App;
 import com.lc.chunaicodemother.model.entity.User;
+import com.lc.chunaicodemother.model.enums.ChatHistoryMessageTypeEnum;
 import com.lc.chunaicodemother.model.enums.CodeGenTypeEnum;
 import com.lc.chunaicodemother.model.vo.AppVO;
 import com.lc.chunaicodemother.model.vo.UserVO;
 import com.lc.chunaicodemother.service.AppService;
+import com.lc.chunaicodemother.service.ChatHistoryService;
 import com.lc.chunaicodemother.service.UserService;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
 import java.io.File;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +45,7 @@ import java.util.stream.Collectors;
  * @author <a href="https://github.com/xiaoqingxu271">程序员李春</a>
  */
 @Service
+@Slf4j
 public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppService {
 
     @Resource
@@ -48,6 +53,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private AiCodeGeneratorFacade aiCodeGeneratorFacade;
+
+    @Resource
+    private ChatHistoryService chatHistoryService;
 
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, HttpServletRequest request) {
@@ -78,8 +86,31 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         if (codeGenTypeEnum == null) {
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "不支持的代码生成类型");
         }
-        // 6.调用 AI 生成代码
-        return aiCodeGeneratorFacade.generateAndSaveCodeStream(message, codeGenTypeEnum, appId);
+        // 6.通过校验后，添加用户消息到对话历史中
+        chatHistoryService.addChatMessage(appId, message, ChatHistoryMessageTypeEnum.USER.getValue(),
+                loginUser.getId());
+        // 7.调用 AI 生成代码
+        Flux<String> contentFlux = aiCodeGeneratorFacade.generateAndSaveCodeStream(message, codeGenTypeEnum, appId);
+        // 8.收集AI响应的内容并在完成后添加到历史对话中
+        StringBuilder aiResponseBuilder = new StringBuilder();
+        return contentFlux
+                .map(chunk -> {
+                    aiResponseBuilder.append(chunk);
+                    return chunk;
+                })
+                .doOnComplete(() -> {
+                    // 流式返回完成后，添加AI消息到历史对话
+                    String aiResponse = aiResponseBuilder.toString();
+                    if (StrUtil.isNotBlank(aiResponse)) {
+                        chatHistoryService.addChatMessage(appId, aiResponse, ChatHistoryMessageTypeEnum.AI.getValue()
+                                , loginUser.getId());
+                    }
+                }).doOnError(e -> {
+                    // 如果AI回复失败，也要记录错误消息
+                    String errorMessage = "AI回复失败：" + e.getMessage();
+                    chatHistoryService.addChatMessage(appId, errorMessage, ChatHistoryMessageTypeEnum.AI.getValue(),
+                            loginUser.getId());
+                });
     }
 
     @Override
@@ -438,6 +469,32 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         }
         // 3.转换成AppVO
         return getAppVO(app);
+    }
+
+    /**
+     * 删除应用时关联删除对话历史
+     * @param id 应用Id
+     * @return 删除结果
+     */
+    @Override
+    public boolean removeById(Serializable id) {
+        if (id == null) {
+            return false;
+        }
+        // 转换Long类型
+        long appId = Long.parseLong(id.toString());
+        if (appId < 0) {
+            return false;
+        }
+        // 先删除关联的历史对话
+        try {
+            chatHistoryService.deleteByAppId(appId);
+        } catch (Exception e) {
+            // 记录日志，但是不阻止应用删除
+            log.error("删除应用关联对话历史失败: {}", e.getMessage());
+        }
+        // 删除应用
+        return super.removeById(id);
     }
 
 }

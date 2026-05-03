@@ -1,8 +1,8 @@
 package com.lc.chunaicodemother.service;
 
-import com.lc.chunaicodemother.model.dto.UserAddRequest;
-import com.lc.chunaicodemother.model.dto.UserQueryRequest;
-import com.lc.chunaicodemother.model.dto.UserUpdateRequest;
+import com.lc.chunaicodemother.model.dto.user.UserAddRequest;
+import com.lc.chunaicodemother.model.dto.user.UserQueryRequest;
+import com.lc.chunaicodemother.model.dto.user.UserUpdateRequest;
 import com.lc.chunaicodemother.model.entity.User;
 import com.lc.chunaicodemother.model.vo.LoginUserVO;
 import com.lc.chunaicodemother.model.vo.UserVO;
