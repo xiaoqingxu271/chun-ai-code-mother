@@ -1,11 +1,12 @@
 package com.lc.chunaicodemother.service;
 
 import com.lc.chunaicodemother.model.dto.chathistory.ChatHistoryQueryRequest;
+import com.lc.chunaicodemother.model.entity.ChatHistory;
 import com.lc.chunaicodemother.model.entity.User;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.service.IService;
-import com.lc.chunaicodemother.model.entity.ChatHistory;
+import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 
 import java.time.LocalDateTime;
 
@@ -15,6 +16,15 @@ import java.time.LocalDateTime;
  * @author <a href="https://github.com/xiaoqingxu271">程序员李春</a>
  */
 public interface ChatHistoryService extends IService<ChatHistory> {
+
+    /**
+     * 从数据库中加载对话历史到对话记忆中
+     * @param appId 应用Id
+     * @param chatMemory 对话记忆
+     * @param maxCount 最大数量
+     * @return 加载的数量
+     */
+    int loadChatHistoryToMemory(Long appId, MessageWindowChatMemory chatMemory, int maxCount);
 
     /**
      * 添加对话消息
