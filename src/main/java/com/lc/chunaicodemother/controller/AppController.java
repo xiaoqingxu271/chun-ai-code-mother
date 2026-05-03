@@ -40,19 +40,19 @@ public class AppController {
      * 应用聊天生成代码 （流式SSE）
      *
      * @param appId       应用ID
-     * @param userMessage 用户消息
+     * @param message 用户消息
      * @param request     HTTP请求
      * @return 代码流
      */
     @GetMapping(value = "/chat/gen/code", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> chatToGenCode(@RequestParam Long appId,
-                                      @RequestParam String userMessage,
+                                      @RequestParam String message,
                                       HttpServletRequest request) {
         // 参数校验
         ThrowUtils.throwIf(appId == null || appId < 0, ErrorCode.PARAMS_ERROR);
-        ThrowUtils.throwIf(StrUtil.isBlank(userMessage), ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(StrUtil.isBlank(message), ErrorCode.PARAMS_ERROR);
         // 调用服务层生成代码
-        Flux<String> contentFlux = appService.chatToGenCode(appId, userMessage, request);
+        Flux<String> contentFlux = appService.chatToGenCode(appId, message, request);
         return contentFlux
                 .map(chunk -> {
                     // 将内容包装成JSON对象
@@ -169,7 +169,7 @@ public class AppController {
      * @return 精选应用分页列表
      */
     @PostMapping("/good/list/page/vo")
-    public BaseResponse<Page<AppVO>> listGoodAppByPage(@RequestBody AppQueryRequest appQueryRequest) {
+    public BaseResponse<Page<AppVO>> listGoodAppVOByPage(@RequestBody AppQueryRequest appQueryRequest) {
         // 校验参数
         ThrowUtils.throwIf(appQueryRequest == null, ErrorCode.PARAMS_ERROR);
         // 调用服务层分页查询精选应用

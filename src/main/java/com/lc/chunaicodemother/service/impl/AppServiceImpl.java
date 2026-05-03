@@ -50,12 +50,12 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     private AiCodeGeneratorFacade aiCodeGeneratorFacade;
 
     @Override
-    public Flux<String> chatToGenCode(Long appId, String userMessage, HttpServletRequest request) {
+    public Flux<String> chatToGenCode(Long appId, String message, HttpServletRequest request) {
         // 1.参数校验
         if (appId == null || appId < 0) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "应用ID不能为空");
         }
-        if (StrUtil.isBlank(userMessage)) {
+        if (StrUtil.isBlank(message)) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户消息不能为空");
         }
         // 2.获取当前登录用户
@@ -79,7 +79,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "不支持的代码生成类型");
         }
         // 6.调用 AI 生成代码
-        return aiCodeGeneratorFacade.generateAndSaveCodeStream(userMessage, codeGenTypeEnum, appId);
+        return aiCodeGeneratorFacade.generateAndSaveCodeStream(message, codeGenTypeEnum, appId);
     }
 
     @Override

@@ -21,11 +21,11 @@ public interface AppService extends IService<App> {
     /**
      * 应用聊天生成接口（流式SSE）
      * @param appId 应用id
-     * @param userMessage 用户消息
+     * @param message 用户消息
      * @param request HTTP请求对象
      * @return 返回生成代码的流式数据
      */
-    Flux<String> chatToGenCode(Long appId, String userMessage, HttpServletRequest request);
+    Flux<String> chatToGenCode(Long appId, String message, HttpServletRequest request);
 
     /**
      * 部署应用
