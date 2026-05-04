@@ -7,8 +7,11 @@ import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.lc.chunaicodemother.constant.AppConstant;
 import com.lc.chunaicodemother.core.AiCodeGeneratorFacade;
+import com.lc.chunaicodemother.core.builder.VueProjectBuilder;
+import com.lc.chunaicodemother.core.handler.StreamHandlerExecutor;
 import com.lc.chunaicodemother.exception.BusinessException;
 import com.lc.chunaicodemother.exception.ErrorCode;
+import com.lc.chunaicodemother.exception.ThrowUtils;
 import com.lc.chunaicodemother.mapper.AppMapper;
 import com.lc.chunaicodemother.model.dto.app.AppQueryRequest;
 import com.lc.chunaicodemother.model.entity.App;
@@ -57,6 +60,12 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     @Resource
     private ChatHistoryService chatHistoryService;
 
+    @Resource
+    private StreamHandlerExecutor streamHandlerExecutor;
+
+    @Resource
+    private VueProjectBuilder vueProjectBuilder;
+
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, HttpServletRequest request) {
         // 1.参数校验
@@ -90,27 +99,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         chatHistoryService.addChatMessage(appId, message, ChatHistoryMessageTypeEnum.USER.getValue(),
                 loginUser.getId());
         // 7.调用 AI 生成代码
-        Flux<String> contentFlux = aiCodeGeneratorFacade.generateAndSaveCodeStream(message, codeGenTypeEnum, appId);
+        Flux<String> codeStream = aiCodeGeneratorFacade.generateAndSaveCodeStream(message, codeGenTypeEnum, appId);
         // 8.收集AI响应的内容并在完成后添加到历史对话中
-        StringBuilder aiResponseBuilder = new StringBuilder();
-        return contentFlux
-                .map(chunk -> {
-                    aiResponseBuilder.append(chunk);
-                    return chunk;
-                })
-                .doOnComplete(() -> {
-                    // 流式返回完成后，添加AI消息到历史对话
-                    String aiResponse = aiResponseBuilder.toString();
-                    if (StrUtil.isNotBlank(aiResponse)) {
-                        chatHistoryService.addChatMessage(appId, aiResponse, ChatHistoryMessageTypeEnum.AI.getValue()
-                                , loginUser.getId());
-                    }
-                }).doOnError(e -> {
-                    // 如果AI回复失败，也要记录错误消息
-                    String errorMessage = "AI回复失败：" + e.getMessage();
-                    chatHistoryService.addChatMessage(appId, errorMessage, ChatHistoryMessageTypeEnum.AI.getValue(),
-                            loginUser.getId());
-                });
+        return streamHandlerExecutor.doExecute(codeStream, chatHistoryService, appId, loginUser, codeGenTypeEnum);
     }
 
     @Override
@@ -148,7 +139,20 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         if (!sourceDir.exists() || !sourceDir.isDirectory()) {
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "源目录不存在");
         }
-        // 8.复制文件到部署目录
+        // 8. Vue 项目特殊处理：执行构建
+        CodeGenTypeEnum codeGenTypeEnum = CodeGenTypeEnum.getEnumByValue(codeGenType);
+        if (codeGenTypeEnum == CodeGenTypeEnum.VUE_PROJECT) {
+            // Vue 项目需要构建
+            boolean buildSuccess = vueProjectBuilder.buildProject(sourceDirPath);
+            ThrowUtils.throwIf(!buildSuccess, ErrorCode.SYSTEM_ERROR, "Vue 项目构建失败，请检查代码和依赖");
+            // 检查 dist 目录是否存在
+            File distDir = new File(sourceDirPath, "dist");
+            ThrowUtils.throwIf(!distDir.exists(), ErrorCode.SYSTEM_ERROR, "Vue 项目构建完成但未生成 dist 目录");
+            // 将 dist 目录作为部署源
+            sourceDir = distDir;
+            log.info("Vue 项目构建成功，将部署 dist 目录: {}", distDir.getAbsolutePath());
+        }
+        // 9.复制文件到部署目录
         String deployDirPath = AppConstant.CODE_DEPLOY_ROOT_DIR + File.separator + deployKey;
         try {
             FileUtil.copyContent(sourceDir, new File(deployDirPath), true);
@@ -185,8 +189,8 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         app.setUserId(loginUser.getId());
         // 4.应用名称暂时为initPrompt前12位
         app.setAppName(initPrompt.substring(0, Math.min(initPrompt.length(), 12)));
-        // 5.暂时设置文件类型为多文件
-        app.setCodeGenType(CodeGenTypeEnum.MULTI_FILE.getValue());
+        // 5.暂时设置文件类型为 Vue 工程生成
+        app.setCodeGenType(CodeGenTypeEnum.VUE_PROJECT.getValue());
         // 6.入库
         boolean result = this.save(app);
         if (!result) {
