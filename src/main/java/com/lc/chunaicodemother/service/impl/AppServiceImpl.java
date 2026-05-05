@@ -5,6 +5,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.lc.chunaicodemother.ai.AiCodeGenTypeRoutingService;
 import com.lc.chunaicodemother.constant.AppConstant;
 import com.lc.chunaicodemother.core.AiCodeGeneratorFacade;
 import com.lc.chunaicodemother.core.builder.VueProjectBuilder;
@@ -69,6 +70,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private ScreenshotService screenshotService;
+
+    @Resource
+    private AiCodeGenTypeRoutingService aiCodeGenTypeRoutingService;
 
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, HttpServletRequest request) {
@@ -218,12 +222,14 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         // 4.应用名称暂时为initPrompt前12位
         app.setAppName(initPrompt.substring(0, Math.min(initPrompt.length(), 12)));
         // 5.暂时设置文件类型为 Vue 工程生成
-        app.setCodeGenType(CodeGenTypeEnum.VUE_PROJECT.getValue());
+        CodeGenTypeEnum selectedCodeGenType = aiCodeGenTypeRoutingService.routeCodeGenType(initPrompt);
+        app.setCodeGenType(selectedCodeGenType.getValue());
         // 6.入库
         boolean result = this.save(app);
         if (!result) {
             throw new BusinessException(ErrorCode.OPERATION_ERROR, "应用创建失败");
         }
+        log.info("应用创建成功，ID: {}, 类型: {}", app.getId(), selectedCodeGenType.getValue());
         return app.getId();
     }
 
