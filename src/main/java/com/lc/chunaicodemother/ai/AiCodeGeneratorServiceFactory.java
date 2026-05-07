@@ -2,6 +2,7 @@ package com.lc.chunaicodemother.ai;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.lc.chunaicodemother.ai.guardrail.PromptSafetyInputGuardrail;
 import com.lc.chunaicodemother.ai.tools.*;
 import com.lc.chunaicodemother.exception.BusinessException;
 import com.lc.chunaicodemother.exception.ErrorCode;
@@ -97,6 +98,7 @@ public class AiCodeGeneratorServiceFactory {
                         .streamingChatModel(reasoningStreamingChatModel)
                         .chatMemoryProvider(memoryId -> chatMemory)
                         .tools(toolManager.getAllTools())
+                        .inputGuardrails(new PromptSafetyInputGuardrail())  // 添加输入护轨
                         .hallucinatedToolNameStrategy(toolExecutionRequest ->
                                 ToolExecutionResultMessage.from(toolExecutionRequest,
                                         "Error: there is no tool called" + toolExecutionRequest.name()
