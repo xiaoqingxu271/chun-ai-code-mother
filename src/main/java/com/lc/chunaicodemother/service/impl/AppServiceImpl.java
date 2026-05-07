@@ -6,6 +6,7 @@ import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.lc.chunaicodemother.ai.AiCodeGenTypeRoutingService;
+import com.lc.chunaicodemother.ai.AiCodeGenTypeRoutingServiceFactory;
 import com.lc.chunaicodemother.constant.AppConstant;
 import com.lc.chunaicodemother.core.AiCodeGeneratorFacade;
 import com.lc.chunaicodemother.core.builder.VueProjectBuilder;
@@ -72,7 +73,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     private ScreenshotService screenshotService;
 
     @Resource
-    private AiCodeGenTypeRoutingService aiCodeGenTypeRoutingService;
+    private AiCodeGenTypeRoutingServiceFactory aiCodeGenTypeRoutingServiceFactory;
 
     @Override
     public Flux<String> chatToGenCode(Long appId, String message, HttpServletRequest request) {
@@ -221,8 +222,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         app.setUserId(loginUser.getId());
         // 4.应用名称暂时为initPrompt前12位
         app.setAppName(initPrompt.substring(0, Math.min(initPrompt.length(), 12)));
-        // 5.暂时设置文件类型为 Vue 工程生成
-        CodeGenTypeEnum selectedCodeGenType = aiCodeGenTypeRoutingService.routeCodeGenType(initPrompt);
+        // 5.使用 AI 智能选择代码生成类型（多例模式）
+        AiCodeGenTypeRoutingService routingService = aiCodeGenTypeRoutingServiceFactory.createAiCodeGenTypeRoutingService();
+        CodeGenTypeEnum selectedCodeGenType = routingService.routeCodeGenType(initPrompt);
         app.setCodeGenType(selectedCodeGenType.getValue());
         // 6.入库
         boolean result = this.save(app);
