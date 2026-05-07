@@ -19,6 +19,7 @@ spring:
     redis:
       host: localhost
       port: 6379
+      database: 0
       password:
       ttl: 3600 # 默认key过期时间
 server:
